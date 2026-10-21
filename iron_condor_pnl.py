@@ -297,6 +297,33 @@ def _empty_note(ax: plt.Axes) -> None:
     ax.text(.5, .5, "No complete market observations\n(missing data were not fabricated)", ha="center", va="center", transform=ax.transAxes)
 
 
+def _overlay_underlying(ax: plt.Axes, frame: pd.DataFrame) -> plt.Axes:
+    """Add a consistent, subdued TXFJ6 line on a secondary axis."""
+    ax2 = ax.twinx()
+    underlying = frame.dropna(subset=["TXFJ6_mark"])
+    if not underlying.empty:
+        ax2.plot(
+            underlying.date,
+            underlying.TXFJ6_mark,
+            color="dimgray",
+            linestyle="--",
+            linewidth=1.6,
+            alpha=.75,
+            label="TXFJ6 underlying",
+            zorder=1,
+        )
+    ax2.set_ylabel("TXFJ6 price", color="dimgray")
+    ax2.tick_params(axis="y", colors="dimgray")
+    return ax2
+
+
+def _combined_legend(ax: plt.Axes, ax2: plt.Axes, **kwargs: object) -> None:
+    handles1, labels1 = ax.get_legend_handles_labels()
+    handles2, labels2 = ax2.get_legend_handles_labels()
+    if handles1 or handles2:
+        ax.legend(handles1 + handles2, labels1 + labels2, **kwargs)
+
+
 def save_plots(df: pd.DataFrame, output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     good = df[df.observation_complete]
@@ -314,7 +341,8 @@ def save_plots(df: pd.DataFrame, output_dir: Path) -> None:
         drawdown = good.total_mtm_pnl_ntd - running_max
         text = f"Latest: NT${latest.total_mtm_pnl_ntd:,.0f}\nMax profit: NT${good.total_mtm_pnl_ntd.max():,.0f}\nMax drawdown: NT${drawdown.min():,.0f}"
         ax.annotate(text, (latest.date, latest.total_mtm_pnl_ntd), xytext=(-150, 25), textcoords="offset points", arrowprops={"arrowstyle": "->"})
-        ax.legend()
+    ax2 = _overlay_underlying(ax, good)
+    if not good.empty: _combined_legend(ax, ax2, loc="best")
     ax.axhline(0, color="black", lw=.8); ax.set(title="TXO Iron Condor — Cumulative P&L", ylabel="NT$"); _style_date_axis(ax)
     fig.tight_layout(); fig.savefig(output_dir / "chart1_portfolio_cumulative_pnl.png", dpi=160); plt.close(fig)
 
@@ -323,7 +351,8 @@ def save_plots(df: pd.DataFrame, output_dir: Path) -> None:
     else:
         for leg in LEGS: ax.plot(good.date, good[f"{leg.label}_pnl_ntd"], label=leg.label)
         ax.plot(good.date, good.total_mtm_pnl_ntd, color="black", lw=2.2, label="Portfolio")
-        ax.legend(ncol=3)
+    ax2 = _overlay_underlying(ax, good)
+    if not good.empty: _combined_legend(ax, ax2, ncol=3, loc="best")
     ax.axhline(0, color="black", lw=.8); ax.set(title="Individual Leg P&L", ylabel="NT$"); _style_date_axis(ax)
     fig.tight_layout(); fig.savefig(output_dir / "chart2_individual_leg_pnl.png", dpi=160); plt.close(fig)
 
@@ -340,13 +369,17 @@ def save_plots(df: pd.DataFrame, output_dir: Path) -> None:
     if good.empty: _empty_note(ax)
     else:
         ax.plot(good.date, good.put_spread_pnl_ntd, label="Put spread")
-        ax.plot(good.date, good.call_spread_pnl_ntd, label="Call spread"); ax.legend()
+        ax.plot(good.date, good.call_spread_pnl_ntd, label="Call spread")
+    ax2 = _overlay_underlying(ax, good)
+    if not good.empty: _combined_legend(ax, ax2, loc="best")
     ax.axhline(0, color="black", lw=.8); ax.set(title="Put Spread vs Call Spread", ylabel="NT$"); _style_date_axis(ax)
     fig.tight_layout(); fig.savefig(output_dir / "chart4_spread_pnl.png", dpi=160); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(11, 5.5))
     if good.empty: _empty_note(ax)
-    else: ax.bar(good.date, good.daily_pnl_ntd, width=.7)
+    else: ax.bar(good.date, good.daily_pnl_ntd, width=.7, label="Daily P&L")
+    ax2 = _overlay_underlying(ax, good)
+    if not good.empty: _combined_legend(ax, ax2, loc="best")
     ax.axhline(0, color="black", lw=.8); ax.set(title="Daily Incremental P&L", ylabel="NT$"); _style_date_axis(ax)
     fig.tight_layout(); fig.savefig(output_dir / "chart5_daily_pnl.png", dpi=160); plt.close(fig)
 
