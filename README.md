@@ -25,3 +25,24 @@ Reusable calculations live in `src/sj_trading/condor_backtest.py`. Verify with `
 ## Existing portfolio analysis
 
 `uv run python iron_condor_pnl.py --output-dir /tmp/iron-condor-report` reconstructs the original portfolio's daily mark-to-market P&L using the tracked CSV. Its companion `iron_condor_pnl.ipynb` remains separate from the monthly backtest.
+
+## TXO / TMF gamma scalping research
+
+Open [`notebooks/txo_gamma_scalping_research.ipynb`](notebooks/txo_gamma_scalping_research.ipynb)
+for the executed historical pilot: one September–October 2026 straddle, seven
+hedging policies, cost/capital sensitivity, attribution, and twelve charts.
+The [research summary](docs/gamma_scalping_research.md) documents acquisition,
+results, assumptions and reproduction.
+
+Read-only broker queries acquired expired-contract TXO/TMF history; official
+TAIFEX reports supplement the bars with settlement marks. The pilot explicitly
+uses **next-session settlement approximation**, with scenario costs and margins.
+Daily hedging loses about NTD 18,615 versus NTD 43,960 unhedged. One trade does
+not establish general profitability, an optimal hedge policy, or trading viability.
+No orders were placed, and no missing observations were invented.
+
+Reusable acquisition, data, calculation and chart code lives under
+`src/sj_trading/gamma_*.py`. The notebook runs offline against acquired data and
+writes reports to `outputs/gamma_scalping/`. Run `uv run pytest` for validation.
+`AGENTS.md` records the standing preference to acquire prices through the existing
+read-only API when applicable local caches are insufficient.

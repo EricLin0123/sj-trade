@@ -28,3 +28,21 @@ The short Git history uses brief subjects (`CP`, `working API`); it does not est
 ## Security & Configuration
 
 Keep Shioaji credentials in the ignored `.env` file, never in code or notebooks. `--fetch-shioaji` uses that file to access historical bars; ordinary local analysis uses the tracked CSV or a local cache. Do not commit API keys, account details, or raw logs.
+
+## Historical Market Data Acquisition Preference
+
+When applicable local cached price data is missing or insufficient, proactively
+use the existing Shioaji integration and locally configured brokerage credentials
+to acquire historical market prices through the API. Do not stop at reporting
+that the local cache is incomplete. This is standing authorization for read-only
+market-data authentication and retrieval; it does not authorize placing orders,
+changing positions, or other trading/account mutations.
+
+Keep credentials local in the ignored `.env`; never print or persist credentials,
+account details, or raw authentication output. Reuse cached data and an existing
+authenticated session when applicable, query only the necessary contracts/date
+ranges, and cache acquired public market observations with provenance. Verify
+expired-contract availability by querying the API; an absent current-catalog
+entry alone does not establish that historical prices are unavailable. If actual
+API limitations or data quality prevent a valid backtest, document the evidence
+and investigate the appropriate public TAIFEX source without inventing prices.
