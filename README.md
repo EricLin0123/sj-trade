@@ -1,48 +1,73 @@
 # sj-trading
 
-## Normalized iron condor backtest
+A notebook-based research workspace for Taiwan index futures and options strategies. Each strategy has a dedicated folder; shared calculations are Python packages, and generated results stay outside the project root.
 
-Open [`iron_condor_normalized_backtest.ipynb`](iron_condor_normalized_backtest.ipynb) for the redone comparison to the recorded 2026 position. It includes executed 2025 results, a full expiry audit, eight charts, and a comparison against both the old fixed-point strategy and normalized 30-day entries.
+## Set up
 
-The main rule scales all four original strikes by each entry futures reference, preserving percentage distances and asymmetry. It targets the original recorded 40-day holding period; closed dates move to the preceding session with actual days reported. It shows one-condor cash P&L, return on maximum possible loss, analytical equal-risk exposure, and executable whole-lot sizing under the original NT$51,050 per-trade maximum-loss budget. Volatility and option delta are not held constant.
+Python 3.13 and [uv](https://docs.astral.sh/uv/) are required.
 
-Default 2025 results: 12 trades, 5 wins, and **−NT$49,945 per one-condor sequence before costs**. Eleven entries have 40 days to expiry; November has 41 due to the closed target session. The normalized 30-day comparison totals −NT$20,395. Entry premiums are historical settlement marks, not guaranteed fills. See the notebook for rounding, costs, and execution limitations.
+```sh
+uv sync --locked
+uv run jupyter lab
+```
 
-The notebook also plots official daily TAIEX candles with green/red short-strike rectangles from each actual entry to expiry, plus a labeled P&L timeline. Raw index history is cached in `data/taiex_daily/`.
+In JupyterLab, select the Python kernel from this project's `.venv`. Launching through `uv run` makes the installed `sj_trading` package available from nested notebooks. No `sys.path` edits are needed. Dependencies are locked in `uv.lock`; use `uv add <package>` or `uv add --dev <package>` to change them deliberately.
 
-Outputs: `outputs/iron_condor_normalized_backtest/`. Reusable calculations: `src/sj_trading/normalized_condor.py`. Run `uv run pytest` to verify both backtests.
+## Start a strategy
 
-## Earlier fixed-point backtest
+Run from the repository root:
 
-Open [`iron_condor_30d_backtest.ipynb`](iron_condor_30d_backtest.ipynb) using the project's Python kernel after `uv sync`. It includes executed results and six charts for all 12 monthly TXO expiries in 2025, with one P&L per expiry.
+```sh
+uv run sj-trading new txo_iron_condor
+uv run sj-trading list
+```
 
-Defaults: enter exactly 30 calendar days before expiry, 3,500 points between short strikes, 2,000-point protective wings, one lot, hold to official cash settlement. Strike selection centers on the matching-expiry futures settlement. Entry option settlement marks are a valuation proxy, not demonstrated executable fills. Baseline costs are zero; the notebook exposes cost assumptions and sensitivity.
+Open `strategies/txo_iron_condor/01_backtest.ipynb`. Fill in `config.json`, write the hypothesis and rules in the strategy README, and implement the calculations under `src/sj_trading/strategies/txo_iron_condor/`. The generated notebook is a research scaffold, with no simulated trades or performance claims.
 
-Original public TAIFEX reports are compressed in `data/iron_condor_backtest/`, with source URLs alongside. The notebook reruns offline by default and exports tables, summary JSON, and PNG charts to `outputs/iron_condor_backtest/`. Edit its parameter cell to change assumptions; set `OFFLINE=False` to download missing reports for another completed year.
+Execute a fresh run with:
 
-Reusable calculations live in `src/sj_trading/condor_backtest.py`. Verify with `uv run pytest`.
+```sh
+uv run sj-trading run txo_iron_condor
+# Another research notebook in the same strategy:
+uv run sj-trading run txo_iron_condor --notebook 02_sensitivity.ipynb
+```
 
-## Existing portfolio analysis
+Each execution writes to a unique `outputs/<strategy_id>/<UTC timestamp>_<suffix>/` folder containing the executed notebook, source notebook, configuration, dependency lock snapshot and run metadata. Notebooks must write their tables/charts to the supplied `output_dir` and export their actual input coverage. Execution leaves the source notebook unchanged; saved source outputs can be reviewed in JupyterLab separately.
 
-`uv run python iron_condor_pnl.py --output-dir /tmp/iron-condor-report` reconstructs the original portfolio's daily mark-to-market P&L using the tracked CSV. Its companion `iron_condor_pnl.ipynb` remains separate from the monthly backtest.
+## Workspace layout
 
-## TXO / TMF gamma scalping research
+```text
+strategies/                     One folder per strategy: notebooks, config, notes
+src/sj_trading/                  Shared utilities and workspace commands
+  strategies/<strategy_id>/     Reusable strategy calculations
+  templates/                    Notebook scaffold used by the new command
+tests/                          Calculation and workflow tests
+data/raw/                       Downloaded source Parquet, unchanged (local)
+data/derived/<strategy_id>/     Rebuildable cleaned/derived data (local)
+data/cache/                     Reusable acquisition caches (local)
+outputs/<strategy_id>/<run_id>/ Executed notebooks, tables, charts (local)
+reports/                        Selected shareable reports, intentionally tracked
+docs/                           Data guide, development workflow, API references
+  prompts/                      Research briefs and saved prompts
+```
 
-Open [`notebooks/txo_gamma_scalping_research.ipynb`](notebooks/txo_gamma_scalping_research.ipynb)
-for the executed historical pilot: one September–October 2026 straddle, seven
-hedging policies, cost/capital sensitivity, attribution, and twelve charts.
-The [research summary](docs/gamma_scalping_research.md) documents acquisition,
-results, assumptions and reproduction.
+Use lowercase `snake_case` strategy IDs, such as `txo_iv_crush`, `txo_iron_condor` or `tx_momentum`. Number notebooks in reading order: `01_backtest.ipynb`, `02_sensitivity.ipynb`, `03_out_of_sample.ipynb`. Do not put notebooks, charts or CSV exports at the root. See [the development workflow](docs/strategy-development.md) for full conventions.
 
-Read-only broker queries acquired expired-contract TXO/TMF history; official
-TAIFEX reports supplement the bars with settlement marks. The pilot explicitly
-uses **next-session settlement approximation**, with scenario costs and margins.
-Daily hedging loses about NTD 18,615 versus NTD 43,960 unhedged. One trade does
-not establish general profitability, an optimal hedge policy, or trading viability.
-No orders were placed, and no missing observations were invented.
+## Data and validation
 
-Reusable acquisition, data, calculation and chart code lives under
-`src/sj_trading/gamma_*.py`. The notebook runs offline against acquired data and
-writes reports to `outputs/gamma_scalping/`. Run `uv run pytest` for validation.
-`AGENTS.md` records the standing preference to acquire prices through the existing
-read-only API when applicable local caches are insufficient.
+Read [the raw data guide](docs/raw-data.txt) before any backtest. It documents actual local coverage, schemas, empty files, session handling and price limitations. The local Parquet collection uses FinMind-style datasets; do not assume it has Shioaji bid/ask fields. Data, credentials and generated runs are ignored by Git and must be supplied separately when reproducing on another machine.
+
+```sh
+uv run pytest
+uv build
+```
+
+Read-only Shioaji acquisition guidance remains in [AGENTS.md](AGENTS.md). Keep credentials in the ignored `.env`. This workspace does not place orders.
+
+## Existing material
+
+- [Archived TXO IV crush report](reports/archive/TXO_IV_Crush_Backtest_Report.pdf)
+- [Gamma research brief](docs/prompts/gamma.md)
+- [FinMind dataset reference](docs/FinMind.txt)
+
+The archived PDF and research brief have been preserved. Earlier notebooks and scripts mentioned in the old README were absent from this checkout; no replacement results have been invented.

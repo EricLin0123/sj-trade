@@ -13,3 +13,10 @@ wheels/
 shioaji.log
 data/
 outputs/
+.ipynb_checkpoints/
+.jupyter/
+.cache/
+.coverage
+htmlcov/
+.pytest_cache/
+.DS_Store

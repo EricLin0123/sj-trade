@@ -1,0 +1,337 @@
+RAW TAIWAN INDEX FUTURES AND OPTIONS DATA GUIDE
+Inventory inspected: 2026-11-13. Paths are relative to the repository root.
+
+PURPOSE AND PROVENANCE
+This document describes the local files actually present, not the maximum
+history advertised by an API. Use it as context for an LLM building backtests.
+The layout, dataset names, schemas and _finmind_source_row column match the
+FinMind datasets described in docs/FinMind.txt. Treat FinMind as the inferred
+provider; no download manifest, retrieval timestamps, source URLs or acquisition
+script are stored alongside these Parquet files. Do not label these files as
+Shioaji ticks: their columns differ from the Shioaji API tick schema.
+No new market data was downloaded for this inventory.
+
+LAYOUT AND PRODUCTS
+  data/raw/<dataset>/<product>/<start_date>_<end_date>.parquet
+Daily and final-settlement files are mostly monthly request partitions, with
+partial boundary partitions. Tick files are calendar-day request partitions.
+Filename ranges describe requests, not guaranteed observations or trading dates.
+There are extra empty historical probe files. Read actual rows for coverage.
+
+Products present:
+  TX  : Taiwan index futures (standard contract; FinMind code).
+  MTX : mini Taiwan index futures (FinMind code).
+  TMF : micro Taiwan index futures.
+  TXO : Taiwan index options (calls and puts).
+TX and MTX here are not necessarily the identifiers used by a Shioaji lookup;
+map providers explicitly. Prices and strikes are index/premium points, not cash
+P&L. Contract multipliers, fees, taxes, margin and historical specification
+changes are not columns in these files; supply and validate them separately.
+
+OBSERVED COVERAGE
+Counts include empty files; row totals are stored rows, not deduplicated trades.
+Date bounds below come from every file's Parquet row-group min/max statistics.
+A min/max interval is not a claim of complete history within that interval.
+
+data/raw/TaiwanFuturesDaily/MTX
+  Files: 203; empty: 1; rows: 70,464.
+  Compressed file bytes: 2,456,968.
+  Observed date bounds: 2010-01-04 to 2026-10-01.
+
+data/raw/TaiwanFuturesDaily/TMF
+  Files: 28; empty: 0; rows: 14,646.
+  Compressed file bytes: 384,844.
+  Observed date bounds: 2024-07-29 to 2026-10-01.
+
+data/raw/TaiwanFuturesDaily/TX
+  Files: 203; empty: 1; rows: 62,037.
+  Compressed file bytes: 2,314,381.
+  Observed date bounds: 2010-01-04 to 2026-10-01.
+
+data/raw/TaiwanFuturesFinalSettlementPrice/MTX
+  Files: 203; empty: 203; rows: 0.
+  Compressed file bytes: 80,997.
+  Observed date bounds: NONE (all files empty).
+
+data/raw/TaiwanFuturesFinalSettlementPrice/TMF
+  Files: 28; empty: 28; rows: 0.
+  Compressed file bytes: 11,172.
+  Observed date bounds: NONE (all files empty).
+
+data/raw/TaiwanFuturesFinalSettlementPrice/TX
+  Files: 203; empty: 26; rows: 619.
+  Compressed file bytes: 575,495.
+  Observed date bounds: 2010-01-20 to 2026-09-30.
+
+data/raw/TaiwanFuturesTick/MTX
+  Files: 2,467; empty: 468; rows: 337,964,817.
+  Compressed file bytes: 1,431,953,895.
+  Observed date bounds: 2020-01-01 00:00:00 to 2026-10-01 23:59:59.
+
+data/raw/TaiwanFuturesTick/TMF
+  Files: 795; empty: 146; rows: 98,779,669.
+  Compressed file bytes: 451,994,135.
+  Observed date bounds: 2024-07-29 08:45:00 to 2026-10-01 23:59:58.
+
+data/raw/TaiwanFuturesTick/TX
+  Files: 2,467; empty: 468; rows: 166,047,355.
+  Compressed file bytes: 868,713,514.
+  Observed date bounds: 2020-01-01 00:00:01 to 2026-10-01 23:59:55.
+
+data/raw/TaiwanOptionDaily/TXO
+  Files: 203; empty: 1; rows: 4,473,018.
+  Compressed file bytes: 40,572,696.
+  Observed date bounds: 2010-01-04 to 2026-10-01.
+
+data/raw/TaiwanOptionFinalSettlementPrice/TXO
+  Files: 203; empty: 26; rows: 746.
+  Compressed file bytes: 538,723.
+  Observed date bounds: 2010-01-20 to 2026-09-30.
+
+data/raw/TaiwanOptionTick/TXO
+  Files: 2,588; empty: 589; rows: 850,227,348.
+  Compressed file bytes: 3,387,933,594.
+  Observed date bounds: 2020-01-01 00:00:02 to 2026-10-01 13:44:59.
+
+The daily TX, MTX and TXO tables each have 4,104 distinct dates; TMF has 530.
+TX/MTX/TXO daily after_market observations begin 2017-05-16 (2,284 dates).
+TMF daily after_market observations begin 2024-07-30 (529 dates).
+All daily regular-session series end 2026-10-01.
+TX final settlement has 619 dates; TXO final settlement has 746 dates.
+
+Tick request files exist for every calendar date 2020-01-01 through 2026-10-01
+for TX, MTX and TXO; TMF files cover every date 2024-07-29 through 2026-10-01.
+Some files are empty, so file continuity is not trade-data completeness.
+The empty 2010 probes do not provide pre-2020 tick history. The endpoint is
+not current to the inventory date. In particular, the last TXO tick timestamp
+is 2026-10-01 13:44:59 whereas futures continue to that day's late night.
+Do not assume the final tick partition covers the same sessions for all products.
+Future-dated contract labels (e.g. 202709) describe listed maturities, not future
+observations beyond the 2026-10-01 data cutoff.
+
+GRANULARITY, KEYS AND CONTRACT IDENTITY
+Daily futures: one row per (date, futures_id, contract_date, trading_session).
+Daily options: one row per (date, option_id, contract_date, strike_price,
+call_put, trading_session). Both session types can occur for one contract/date;
+these are session summaries, not one precombined OHLC row per calendar date.
+No duplicate rows by these daily keys were found in the full daily-table scan.
+Final settlement: one row per product and contract_month on its settlement date.
+No duplicate (date, product_id, contract_month) keys were found in nonempty tables.
+Ticks: irregular trade observations, not fixed-interval bars or order books.
+Stored timestamp strings have second resolution; many distinct rows share the
+same second, price and volume. No exchange trade ID or subsecond sequencing
+field is present. Do not drop identical-looking trades without evidence.
+
+Keep contract_date and contract_month as strings, preserving suffixes:
+  YYYYMM       : monthly series, e.g. 202610.
+  YYYYMMWn     : weekly series, e.g. 202609W1.
+  YYYYMMFn     : Friday weekly option series, e.g. 202609F1.
+  near/far     : futures spread series, e.g. 202610/202611.
+These labels are identifiers, not exact expiry dates. Join to the final
+settlement table for observed expiry dates; do not truncate to six digits or
+infer all expiries using a fixed weekday rule. Holiday shifts matter.
+Futures tick files contain slash-separated spread contracts alongside outright
+contracts. Exclude those rows when constructing outright bars and prices.
+Preserve weekly futures identifiers as distinct contracts too.
+
+COLUMN DICTIONARY: DAILY TABLES
+Physical Arrow types below describe nonempty files. Both daily schemas contain:
+  date                 string; YYYY-MM-DD report/trading date.
+  contract_date        string; maturity/series label, not the observation date.
+  open                 double; session opening traded price.
+  max                  double; session high (rename high only in derived data).
+  min                  double; session low (rename low only in derived data).
+  close                double; session closing/last traded price.
+  volume               int64; reported session trading volume, in contracts.
+  settlement_price     double; daily settlement mark, not an executable fill
+                       and not necessarily the final expiry settlement level.
+  open_interest        int64; reported outstanding contracts, not traded volume;
+                       zeros require session/context interpretation.
+  trading_session      string; observed values position (regular/day session)
+                       and after_market (night session).
+  _finmind_source_row  int64; apparent source-response row ordinal. Preserve
+                       with source filename for traceability; not a global ID,
+                       exchange sequence number or contract identifier.
+TaiwanFuturesDaily also contains:
+  futures_id           string; TX, MTX or TMF, matching its product folder.
+  spread               double; reported price change, not a bid/ask spread.
+  spread_per           double; reported percentage change (percentage units).
+                       The exact reference basis is not recorded locally;
+                       do not reconstruct returns from these without checking.
+TaiwanOptionDaily also contains:
+  option_id            string; TXO.
+  strike_price         double; option exercise level in index points.
+  call_put             string; call or put (lowercase).
+
+COLUMN DICTIONARY: TICK TABLES
+TaiwanFuturesTick:
+  contract_date        string; outright or slash-separated spread identifier.
+  date                 string; YYYY-MM-DD HH:MM:SS event timestamp.
+  futures_id           string; product code.
+  price                double; recorded trade price (spread rows are a different
+                       instrument; do not mix with outright index prices).
+  volume               int64; provider-reported trade volume; see conventions.
+  _finmind_source_row  int64; source row ordinal as above.
+TaiwanOptionTick:
+  ExercisePrice        double; strike, equivalent concept to daily strike_price.
+  PutCall              string; C or P, unlike daily call_put. Map explicitly
+                       with {'C': 'call', 'P': 'put'} before joining.
+  contract_date        string; option series identifier.
+  date                 string; YYYY-MM-DD HH:MM:SS event timestamp.
+  option_id            string; TXO.
+  price                double; traded option premium in points.
+  volume               int64; provider-reported trade volume.
+  _finmind_source_row  int64; source row ordinal as above.
+There is no bid, ask, displayed size, trade direction, implied volatility,
+Greek, underlying spot level or exchange trade ID in either tick schema.
+In particular, these data cannot establish executable bid/ask package fills.
+
+COLUMN DICTIONARY: FINAL SETTLEMENT
+Nonempty TaiwanFuturesFinalSettlementPrice/TX files contain:
+  date                 string; actual settlement date, YYYY-MM-DD.
+  contract_month       string; series label; joins to contract_date.
+  futures_type         string; observed value index.
+  futures_id           string; TX.
+  futures_name         string; descriptive name, explicitly grouping TX/MTX/TMF.
+  settlement_price     double; final underlying index settlement level.
+  underlying_code      string; empty string in inspected examples.
+  notional_value       double; zero in inspected examples; do not interpret as
+                       the contract multiplier or trading capital.
+  _finmind_source_row  int64; source row ordinal.
+TaiwanOptionFinalSettlementPrice/TXO has the same structure, substituting
+option_type, option_id and option_name for the futures fields; option_type=index.
+The TXO settlement_price is the underlying final settlement level, NOT an
+option premium and NOT a separate payout for each strike or call/put.
+Derive payoff points using max(S_final - K, 0) for calls and
+max(K - S_final, 0) for puts; apply position sign, quantity and cash multiplier.
+MTX and TMF final-settlement directories are entirely empty. TX descriptive
+names group these products; a research implementation can consider mapping to
+TX settlement by the full series label, but must validate matching expiries
+and product specifications and record that mapping explicitly. Missing own-
+product rows must not silently become zero settlement prices.
+
+TIME AND VOLUME CONVENTIONS
+Timestamps are stored as timezone-naive strings. For Taiwan market analysis,
+interpret the wall clock as Asia/Taipei; localize, do not blindly add eight hours.
+The files contain no explicit timezone metadata guaranteeing that interpretation.
+Daily report dates and tick calendar dates are different concepts. The local
+FinMind reference describes night trades as belonging to the next trading day:
+early-morning ticks are the continuation of the preceding evening session;
+15:00 onward belongs to the following trading day's after_market session.
+Use an exchange trading calendar, including holidays and exceptional sessions,
+when reconciling ticks to daily records. Do not use calendar-date equality or a
+simple next-weekday rule. Load neighboring calendar-day files around a requested
+trading-day window, then filter actual timestamps and mapped trading sessions.
+
+Per docs/FinMind.txt, futures tick volume uses double-sided counting; outright
+volume is approximately twice daily single-sided volume. Spread counting and
+negotiated block trades complicate reconciliation; consult that reference's
+formula before comparing volumes. This is a documented provider convention,
+not a full reconciliation performed by this inventory. Do not divide all tick
+volumes uniformly or assume the same convention for options: option tick volume
+semantics need independent verification before liquidity/fill modeling.
+
+EMPTY FILES, ZEROS AND AUDIT LIMITS
+Empty files have ONLY _finmind_source_row:int64 and zero rows. They do not carry
+the normal dataset schema. Skip them before selecting columns or concatenating;
+a folder-level schema inferred from the first file can therefore be wrong.
+An empty response can mean no scheduled activity, unavailable history or a
+failed/incomplete acquisition. No status manifest distinguishes those reasons.
+TX and TXO final-settlement each have 26 empty files, including non-event
+partitions; MTX has 203 and TMF 28, all empty. Daily TX, MTX and TXO each have
+one empty 2010-01-01 probe. See the inventory for tick empty-file counts.
+
+A full scan of daily tables found no Arrow/pandas null values, but MANY zeros:
+                       open=0       close=0      settlement_price=0
+  TX daily              11,742        11,734          39,708
+  MTX daily             16,536        16,516          44,955
+  TMF daily              6,727         6,719          11,492
+  TXO daily          2,616,619     2,616,619       2,009,180
+Zero OHLC with zero volume is not evidence of a tradable zero price. Night
+rows often contain zero settlement/open interest. Preserve raw values and
+apply explicit field/session quality rules in derived data. A genuine zero
+option expiry payoff is different from an unavailable daily quote. Do not
+replace missing observations with zero or carry prices forward indefinitely.
+
+Verification covered every Parquet footer/schema/row count/date bound; all
+daily and nonempty final-settlement rows were scanned for nulls and duplicate
+keys. Tick values were inspected in boundary samples and final-day files,
+not exhaustively checked across roughly 1.45 billion tick rows. Completeness,
+all invalid prices, exact duplicate events, ordering, timezone semantics and
+cross-table reconciliation remain to be checked for each research window.
+The local reference mentions provider option-tick incompleteness in early 2019;
+there are no nonempty local pre-2020 option ticks to use for such a backtest.
+
+LOADING EXAMPLES (RUN FROM REPOSITORY ROOT)
+Use the existing Python environment with pandas and pyarrow. Select files and
+columns before loading; the tick archive is too large for a casual full concat.
+
+  from pathlib import Path
+  import pandas as pd
+  import pyarrow.parquet as pq
+
+  def load_nonempty(paths, columns):
+      frames = []
+      for path in sorted(paths):
+          if pq.read_metadata(path).num_rows == 0:
+              continue
+          frame = pd.read_parquet(path, columns=columns)
+          frame['_source_file'] = str(path)
+          frames.append(frame)
+      return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+  # One month of daily option observations, regular session only.
+  paths = Path('data/raw/TaiwanOptionDaily/TXO').glob('2025-01-*.parquet')
+  daily = load_nonempty(paths, [
+      'date', 'option_id', 'contract_date', 'strike_price', 'call_put',
+      'close', 'settlement_price', 'volume', 'trading_session',
+      '_finmind_source_row',
+  ])
+  daily = daily.loc[daily['trading_session'].eq('position')].copy()
+  daily['date'] = pd.to_datetime(daily['date'], format='%Y-%m-%d')
+
+  # One calendar day of TX ticks, explicitly selecting an outright maturity.
+  paths = [Path('data/raw/TaiwanFuturesTick/TX/2025-01-02_2025-01-02.parquet')]
+  ticks = load_nonempty(paths, [
+      'date', 'futures_id', 'contract_date', 'price', 'volume',
+      '_finmind_source_row',
+  ])
+  ticks = ticks.loc[ticks['contract_date'].eq('202501')].copy()
+  ticks['timestamp'] = pd.to_datetime(
+      ticks['date'], format='%Y-%m-%d %H:%M:%S'
+  ).dt.tz_localize('Asia/Taipei')
+  ticks = ticks.sort_values(
+      ['timestamp', '_source_file', '_finmind_source_row'], kind='stable'
+  )
+
+For wider intraday analysis iterate files/Parquet batches or use projected,
+filtered Arrow scans after explicitly excluding empty schema-only files.
+Keep source filename and source row ordinal in derived outputs. Stable source
+ordering within a second supports reproducibility but is not proof of the
+exchange's true event ordering. Never resample all contracts into a single bar.
+
+GUIDANCE TO AN LLM BUILDING A BACKTEST
+1. Specify products, calendar/trading date window, session, exact contract
+   series, option strike/right, entry/exit timing and price field first.
+2. Use daily settlement marks for end-of-day valuation, intraday trades for
+   observed trade-price research, and final settlement for expiry payoff.
+   These fields serve different purposes. Daily high/low cannot establish the
+   intraday order of touches or simultaneous fills across option legs.
+3. Check actual nonempty coverage for every leg. Join options on full series,
+   strike and right; join expiry tables using full series labels. Declare roll
+   rules for futures. No continuous or back-adjusted futures series is supplied.
+4. Prevent look-ahead: daily settlement, volume and open interest are only
+   usable after their publication; a signal based on them cannot assume an
+   earlier same-session fill. Align asynchronous legs/hedges backward only,
+   with explicit maximum observation ages and missing-data rejection rules.
+5. Trades are not quotes. State spread/slippage, latency, costs and liquidity
+   assumptions; multi-leg fills at independent last prices are modeled fills.
+6. IV/Greeks require separately specified pricing models, time to actual expiry,
+   underlying reference, rates/dividends and quality filters. Intraday gamma
+   research is possible on overlapping tick history, but executable hedge or
+   option fills cannot be demonstrated with these trade-only schemas.
+7. Compute cash P&L using separately validated multipliers and costs. Keep
+   mark-to-market returns, realized expiry payoff, capital and margin distinct.
+8. Leave raw Parquet unchanged; store cleaned bars, joined tables, audit logs
+   and backtest reports in separate derived/output paths. Record the exact
+   source files, parameters, exclusions and coverage used so a run can repeat.

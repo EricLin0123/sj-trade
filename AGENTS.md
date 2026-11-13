@@ -2,16 +2,35 @@
 
 ## Project Structure & Module Organization
 
-`iron_condor_pnl.py` reconstructs a TXO iron condor's daily mark-to-market P&L and generates CSV, JSON, and PNG reports. `iron_condor_pnl.ipynb` is the companion notebook. Input data lives in `data/iron_condor_market_data.csv`; generated reports and charts currently live at the repository root. `src/sj_trading/` contains the minimal installable package and console entry point. `docs/` holds Shioaji reference text. Keep reusable Python code in `src/sj_trading/` and keep input data separate from generated outputs.
+This is a long-term Taiwan futures/options strategy research workspace. Read
+`docs/strategy-development.md` for conventions and `docs/raw-data.txt` for actual
+local dataset coverage and schema. Keep the root free of notebooks and generated
+reports. Each strategy owns `strategies/<strategy_id>/README.md`, `config.json`,
+and numbered notebooks (`01_backtest.ipynb`, `02_sensitivity.ipynb`, etc.). Use a
+stable lowercase snake_case ID such as `txo_iron_condor` consistently across paths.
+Put reusable strategy code in `src/sj_trading/strategies/<strategy_id>/`, shared
+utilities in `src/sj_trading/`, and focused tests in `tests/`. Preserve raw data
+under `data/raw/`; use `data/derived/<strategy_id>/` for rebuilt inputs and
+`outputs/<strategy_id>/<run_id>/` for generated results. Only curated shareable
+reports belong in `reports/`. Research briefs belong in `docs/prompts/`.
 
 ## Build, Test, and Development Commands
 
-- `uv sync` installs the Python 3.13 project and development dependencies from `uv.lock`.
-- `uv run python iron_condor_pnl.py --output-dir /tmp/iron-condor-report` runs the analysis against the tracked CSV and writes reports to a separate directory.
-- `uv run python iron_condor_pnl.py --help` lists input, cache, output, and optional Shioaji fetch arguments.
-- `uv build` builds the package defined in `pyproject.toml`.
+- `uv sync --locked` installs Python dependencies and the editable local package.
+- `uv run jupyter lab` starts the notebook environment.
+- `uv run sj-trading new <strategy_id>` scaffolds a strategy without overwriting.
+- `uv run sj-trading list` lists strategy workspaces.
+- `uv run sj-trading run <strategy_id>` executes the primary notebook into a
+  unique result folder with source/configuration/lock snapshots and metadata.
+- `uv run pytest` runs focused calculation and workflow tests.
+- `uv build` checks the installable package.
 
-The `sj-trading` console entry point currently prints a placeholder message; use the analysis script for P&L reports.
+Use `sj_trading.paths.project_root` / `StrategyPaths` for paths in nested
+notebooks; do not add sys.path hacks. A completed strategy notebook must show
+clear inline results and export its actual input audit, metrics, trades and
+equity into its output directory. Never imply the generated scaffold is a
+completed backtest. Existing historical scripts cited below may be absent from
+this checkout; verify paths before attempting to reuse them.
 
 ## Coding Style & Naming Conventions
 
@@ -19,7 +38,12 @@ Use four-space indentation, type hints for function interfaces, `snake_case` for
 
 ## Testing Guidelines
 
-There is no automated test suite or coverage target yet. For calculation changes, add focused `pytest` tests under `tests/` using `test_*.py` names, then run `uv run pytest` after adding pytest as a development dependency. Until then, run the script with the tracked CSV and inspect `iron_condor_summary.json`, daily P&L CSV, and the five charts. Check missing observations remain missing rather than being silently filled.
+Use focused `pytest` tests under `tests/` for calculation changes and workflow
+behavior. Run `uv run pytest`. Also execute the affected notebook and inspect
+its `data_audit.json`, summary, trade ledger, equity and charts. Check missing
+observations remain missing rather than being silently filled. Keep ordinary
+tests offline against cached or synthetic fixture data. Do not add tests that
+merely mirror trivial implementation details.
 
 ## Commit & Pull Request Guidelines
 
@@ -27,7 +51,9 @@ The short Git history uses brief subjects (`CP`, `working API`); it does not est
 
 ## Security & Configuration
 
-Keep Shioaji credentials in the ignored `.env` file, never in code or notebooks. `--fetch-shioaji` uses that file to access historical bars; ordinary local analysis uses the tracked CSV or a local cache. Do not commit API keys, account details, or raw logs.
+Keep Shioaji credentials in the ignored `.env` file, never in code or notebooks.
+Ordinary backtests read the local raw archive or derived caches; keep acquisition
+separate from calculation. Do not commit API keys, account details or raw logs.
 
 ## Historical Market Data Acquisition Preference
 
