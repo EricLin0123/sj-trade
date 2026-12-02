@@ -152,3 +152,24 @@ def test_missing_daily_marks_remain_missing(config):
     assert pd.isna(state.nav[-1]['option_value'])
     assert state.nav[-1]['missing_marks']==1
     assert state.cash==-500 and lot['quantity']==1
+
+
+def test_harvest_control_keeps_cash_even_when_child_is_affordable(config):
+    t=taiwan_time('2020-01-02 09:15:00')
+    state=State('H','control',config)
+    parent=dict(lot_id='original',quantity=0,strike=100,right='call',entry_iv=.3,
+                component='original_call',generation=0,pending=False,activated=False,contract_date='202002')
+    state.lots.append(parent)
+    state.option_fill(parent,4,dict(timestamp=t-pd.Timedelta(days=1),price=2),'entry')
+    chain={(100,'call'):seconds(t,100,'call',[20,20]),(120,'call'):seconds(t,120,'call',[1,1])}
+    options=pd.concat(list(chain.values()),ignore_index=True)
+    forwards=group_seconds(pd.DataFrame(dict(timestamp=[t],price=[110],volume=[100],contract_date=['202002'],
+                 _source_file=['fixture'],_finmind_source_row=[0])))
+    smile=Smile(t,110,np.array([.3,0,0]),-.3,.3,10,t,0)
+    harvest(state,parent,t,.7,chain,options,forwards,t+pd.Timedelta(days=20),smile)
+    state.advance(t+pd.Timedelta(seconds=4))
+    assert len(state.lots)==1 and parent['quantity']==2
+    record=state.recycling[0]
+    assert record['realized_pnl']>0 and record['recycling_budget']==0 and record['child_spend']==0
+    assert record['status']=='harvest_keep_cash'
+    assert all(row['reason']!='recycle_child' for row in state.trades)

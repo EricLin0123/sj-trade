@@ -1,0 +1,12 @@
+{
+  "strategy_id": "txo_iv_crush",
+  "entry_start": "2026-11-06 09:01",
+  "entry_end": "2026-11-07 05:00",
+  "exit_start": "2026-11-09 08:45",
+  "exit_cutoff": "2026-11-09 21:17:27.063191",
+  "option_quote_ages_seconds": [
+    60,
+    30,
+    300
+  ]
+}

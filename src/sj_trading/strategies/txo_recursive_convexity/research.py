@@ -118,7 +118,7 @@ def wing_research(tables: dict, multiplier: float) -> pd.DataFrame:
         book = tables['book_summary'][tables['book_summary'].book_id == wing['book_id']]
         final = float(book.iloc[0].final_underlying)
         from .model import payoff
-        for variant in ('A', 'B', 'C'):
+        for variant in sorted(ledger.variant.unique()):
             own = ledger[(ledger.book_id == wing['book_id']) & (ledger.variant == variant) &
                          (ledger.component == wing['component'])]
             if own.empty:
@@ -224,6 +224,10 @@ def diagnose(tables: dict, output: Path, config: dict) -> dict:
     if {'A', 'B', 'C'} <= set(comparisons):
         comparisons['B_minus_A'] = comparisons.B - comparisons.A
         comparisons['C_minus_B'] = comparisons.C - comparisons.B
+    if {'B', 'H'} <= set(comparisons):
+        comparisons['H_minus_B'] = comparisons.H - comparisons.B
+    if {'C', 'H'} <= set(comparisons):
+        comparisons['C_minus_H'] = comparisons.C - comparisons.H
     tables['paired_comparisons'] = comparisons.reset_index()
     # Matched gamma differences isolate the addition of fresh inventory.
     profiles = tables['gamma_profiles']

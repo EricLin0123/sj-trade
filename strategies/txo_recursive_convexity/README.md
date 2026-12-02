@@ -101,3 +101,9 @@ All names above are beneath `outputs/txo_recursive_convexity/`. `final_run_index
 Removing the best winning book leaves B at −35,579 and C at −98,064. Of 58 candidate entries, 39 fail (67.2%): two have a missing leg trade at every modeled attempt, many mix trade gaps with participation rejection, and one never reaches a usable chain/surface. These distinctions are exported; absence of a feasible model fill is not proof that the option never traded.
 
 Final verification: **30 offline tests passed; `uv build` passed**. Primary run: 465 option events, 1,700 hedge events, five harvests, two funded children, no open inventory, no missing option daily marks, and maximum reconciliation residual below NT$0.000001. Raw source size/mtime checks pass. No network, authentication, acquisition or orders were performed. Existing shared CLI/templates and dependency/lock files were not changed.
+
+## Harvest-and-keep-cash control
+
+`05_harvest_control.ipynb` reruns identical development entries as A/B/H/C. H follows C's original-wing harvest trigger and integer quantity, buys no children and continues hedging. H−B measures the harvest policy; C−H measures renewal purchases plus their hedging consequences. Default primary notebooks still run A/B/C unchanged. This additional control does not retune baseline parameters.
+
+The 2020–2024 development rerun (`20261113T181614Z_6b79f267`, 19 completed books) reproduced A/B/C exactly: A −NT$95,881.81, B +NT$167,947.19, C +NT$32,582.68. H earned +NT$43,703.38. Thus H−B = −NT$124,243.82 and C−H = −NT$11,120.69. Most of C−B's drag came from harvesting, but buying replacement wings still reduced modeled PnL. These are E0 trade-tick-based modeled executions, zero configured commission/tax, not quoted or precisely executable historical returns. Neither a US result nor proof of underpricing follows.

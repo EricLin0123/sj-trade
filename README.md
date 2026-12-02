@@ -66,8 +66,8 @@ Read-only Shioaji acquisition guidance remains in [AGENTS.md](AGENTS.md). Keep c
 
 ## Existing material
 
-- [Archived TXO IV crush report](reports/archive/TXO_IV_Crush_Backtest_Report.pdf)
+- [TXO IV crush event study](strategies/txo_iv_crush/README.md) and [archived report](reports/archive/TXO_IV_Crush_Backtest_Report.pdf)
 - [Gamma research brief](docs/prompts/gamma.md)
 - [FinMind dataset reference](docs/FinMind.txt)
 
-The archived PDF and research brief have been preserved. Earlier notebooks and scripts mentioned in the old README were absent from this checkout; no replacement results have been invented.
+The restored TXO notebook preserves the original event-study results. Fresh runs write separately to the strategy output directory.

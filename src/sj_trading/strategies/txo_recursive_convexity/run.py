@@ -11,7 +11,8 @@ from .engine import build_plans, run_book
 from .research import diagnose, execution_parameters, staged_parameters
 
 
-def run_sample(root: Path, config: dict, output: Path) -> dict:
+def run_sample(root: Path, config: dict, output: Path,
+               variants: tuple[str, ...] = ('A', 'B', 'C')) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     (output / 'effective_config.json').write_text(json.dumps(config, indent=2))
     data = LocalData(root)
@@ -21,7 +22,7 @@ def run_sample(root: Path, config: dict, output: Path) -> dict:
     collected: dict[str, list] = {}
     for plan in plans:
         print(f"Book {plan['book_id']} TX={plan['forward_contract']} hedge={plan['hedge_contract']}", flush=True)
-        tables = run_book(data, plan, config)
+        tables = run_book(data, plan, config, variants=variants)
         for name, frame in tables.items():
             if len(frame):
                 collected.setdefault(name, []).append(frame)
@@ -48,6 +49,7 @@ def run_sample(root: Path, config: dict, output: Path) -> dict:
     for filename in ('data_audit.json', 'input_coverage.json'):
         (output / filename).write_text(json.dumps(audit, indent=2, default=str))
     assumptions = dict(config=config, execution='trade-tick-based modeled execution under stated latency/slippage assumptions',
+                       variants=list(variants), harvest_control='H harvests original wings like C and retains all proceeds; it purchases no children.',
                        no_bid_ask=True, no_atomic_package_claim=True,
                        costs_warning='Commission and tax default zero; enter actual costs before economic interpretation.',
                        contract_specs='Multipliers supplied by research brief, not inferred from raw fields.',

@@ -238,7 +238,8 @@ def harvest(state: State, lot: dict, signal: pd.Timestamp, delta: float,
         realized = state.option_fill(lot, -quantity, fill, 'harvest')
         # Deduct pro-rata original acquisition fee as well as exit costs.
         profit = realized - quantity * lot['entry_fee_per_contract']
-        budget = recycle_budget(profit, config['recycle_fraction'])
+        fraction = 0.0 if state.variant == 'H' else config['recycle_fraction']
+        budget = recycle_budget(profit, fraction)
         timestamp = fill['timestamp']
         forward_row = past(forwards, timestamp, config['forward_max_age_seconds'])
         record = dict(book_id=state.book_id, variant=state.variant, parent_id=lot['lot_id'],
@@ -247,11 +248,14 @@ def harvest(state: State, lot: dict, signal: pd.Timestamp, delta: float,
                       parent_entry_cost=lot['entry_cost_per_contract'], activation_timestamp=signal,
                       activation_delta=delta, quantity_harvested=quantity,
                       harvest_timestamp=timestamp, harvest_fill=state.trades[-1]['execution_price'],
-                      realized_pnl=profit, recycling_fraction=config['recycle_fraction'],
+                      realized_pnl=profit, recycling_fraction=fraction,
                       recycling_budget=budget, child_id=None, child_contract=None,
                       child_strike=None, child_quantity=0, child_entry_fill=None,
                       child_spend=0., status='budget_or_chain_insufficient')
         state.recycling.append(record)
+        if state.variant == 'H':
+            record['status'] = 'harvest_keep_cash'
+            return
         if forward_row is None or budget <= 0:
             return
         if (config['iv_mode'] != 'constant_entry_iv' and
@@ -561,7 +565,7 @@ def run_book(data: LocalData, plan: dict, config: dict,
                     g = black76(forward, lot['strike'], year_fraction(expiry, signal), iv, lot['right'], config['rate'])
                     delta += lot['quantity'] * g.delta
                     gamma += lot['quantity'] * g.gamma
-                    if (regular_decision and state.variant == 'C' and state.entry_complete and not is_exit and lot['quantity'] > 0
+                    if (regular_decision and state.variant in ('C', 'H') and state.entry_complete and not is_exit and lot['quantity'] > 0
                             and not lot['activated'] and not lot['pending']
                             and lot['generation'] < config['max_generations']
                             and (expiry.date() - signal.date()).days >= config['minimum_child_dte']
